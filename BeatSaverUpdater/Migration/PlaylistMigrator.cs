@@ -4,7 +4,7 @@ namespace BeatSaverUpdater.Migration
 {
     internal class PlaylistMigrator : IMigrator
     {
-        public bool MigrateMap(CustomPreviewBeatmapLevel oldMap, CustomPreviewBeatmapLevel newMap)
+        public bool MigrateMap(BeatmapLevel oldMap, BeatmapLevel newMap)
         {
             var playlists = BeatSaberPlaylistsLib.PlaylistManager.DefaultManager.GetAllPlaylists(true);
             var preventDelete = false;

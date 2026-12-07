@@ -73,7 +73,7 @@ namespace BeatSaverUpdater.UI
             }
 
             image.OnClickEvent += Clicked;
-            image.sprite = BeatSaberMarkupLanguage.Utilities.LoadSpriteRaw(ms.ToArray());
+            image.sprite = await BeatSaberMarkupLanguage.Utilities.LoadSpriteAsync(ms.ToArray());
             image.sprite.texture.wrapMode = TextureWrapMode.Clamp;
             image.gameObject.SetActive(false);
         }
@@ -110,11 +110,12 @@ namespace BeatSaverUpdater.UI
         {
             if (contentType == StandardLevelDetailViewController.ContentType.OwnedAndReady)
             {
-                _ = Task.Run(() => BeatmapSelected(standardLevelDetailViewController.beatmapLevel));
+                // Not using Task.Run, continuations need to run on the main thread to toggle the image
+                _ = BeatmapSelected(standardLevelDetailViewController.beatmapLevel);
             }
         }
 
-        private async Task BeatmapSelected(IPreviewBeatmapLevel beatmapLevel)
+        private async Task BeatmapSelected(BeatmapLevel beatmapLevel)
         {
             tokenSource?.Cancel();
             tokenSource?.Dispose();
@@ -122,11 +123,11 @@ namespace BeatSaverUpdater.UI
 
             if (image != null)
             {
-                if (beatmapLevel is CustomPreviewBeatmapLevel customPreviewBeatmapLevel && !customPreviewBeatmapLevel.levelID.EndsWith(" WIP"))
+                if (beatmapLevel.IsCustomLevel() && !beatmapLevel.levelID.EndsWith(" WIP"))
                 {
-                    if (!PluginConfig.Instance.UseCache || songDetailsWrapper == null || !await songDetailsWrapper.SongExists(customPreviewBeatmapLevel.GetBeatmapHash()))
+                    if (!PluginConfig.Instance.UseCache || songDetailsWrapper == null || !await songDetailsWrapper.SongExists(beatmapLevel.GetBeatmapHash()))
                     {
-                        image.gameObject.SetActive(await customPreviewBeatmapLevel.NeedsUpdate(tokenSource.Token));
+                        image.gameObject.SetActive(await beatmapLevel.NeedsUpdate(tokenSource.Token));
                         return;
                     }
                 }
@@ -136,7 +137,8 @@ namespace BeatSaverUpdater.UI
 
         private async void Clicked(PointerEventData _)
         {
-            if (standardLevelDetailViewController.beatmapLevel is CustomPreviewBeatmapLevel beatmapLevel)
+            var beatmapLevel = standardLevelDetailViewController.beatmapLevel;
+            if (beatmapLevel != null && beatmapLevel.IsCustomLevel())
             {
                 var newHash = (await beatmapLevel.GetBeatSaverBeatmap(CancellationToken.None))?.LatestVersion.Hash;
 
@@ -166,7 +168,7 @@ namespace BeatSaverUpdater.UI
             }
         }
 
-        private async void UpdateRequested(CustomPreviewBeatmapLevel beatmapLevel)
+        private async void UpdateRequested(BeatmapLevel beatmapLevel)
         {
             tokenSource?.Cancel();
             tokenSource = new CancellationTokenSource();
@@ -180,14 +182,24 @@ namespace BeatSaverUpdater.UI
             }
         }
 
-        private void OpenMap(CustomPreviewBeatmapLevel beatmapLevel)
+        private void OpenMap(BeatmapLevel beatmapLevel)
         {
-            levelCategorySegmentedControl.SelectCellWithNumber(3);
-            selectLevelCategoryViewController.LevelFilterCategoryIconSegmentedControlDidSelectCell(levelCategorySegmentedControl, 3);
+            var levelCategoryInfos = selectLevelCategoryViewController.GetField<SelectLevelCategoryViewController.LevelCategoryInfo[], SelectLevelCategoryViewController>("_levelCategoryInfos");
+            var categoryIndex = Array.FindIndex(levelCategoryInfos, info => info.levelCategory == SelectLevelCategoryViewController.LevelCategory.CustomSongs);
+            if (categoryIndex == -1)
+            {
+                categoryIndex = Array.FindIndex(levelCategoryInfos, info => info.levelCategory == SelectLevelCategoryViewController.LevelCategory.All);
+            }
+
+            if (categoryIndex != -1)
+            {
+                levelCategorySegmentedControl.SelectCellWithNumber(categoryIndex);
+                selectLevelCategoryViewController.InvokeMethod<object, SelectLevelCategoryViewController>("LevelFilterCategoryIconSegmentedControlDidSelectCell", levelCategorySegmentedControl, categoryIndex);
+            }
             levelCollectionNavigationController.SelectLevel(beatmapLevel);
         }
 
-        private void OnSongsLoaded(SongCore.Loader _, System.Collections.Concurrent.ConcurrentDictionary<string, CustomPreviewBeatmapLevel> __)
+        private void OnSongsLoaded(SongCore.Loader _, System.Collections.Concurrent.ConcurrentDictionary<string, BeatmapLevel> __)
         {
             SongCore.Loader.SongsLoadedEvent -= OnSongsLoaded;
             var oldLevel = SongCore.Loader.GetLevelByHash(oldLevelHash ?? "");
@@ -203,7 +215,7 @@ namespace BeatSaverUpdater.UI
             }
         }
 
-        private async void UpdateReferences(CustomPreviewBeatmapLevel? oldLevel, CustomPreviewBeatmapLevel downloadedLevel)
+        private async void UpdateReferences(BeatmapLevel? oldLevel, BeatmapLevel downloadedLevel)
         {
             if (oldLevel != null)
             {
@@ -218,7 +230,7 @@ namespace BeatSaverUpdater.UI
             popupModal.HideModal();
         }
 
-        private void UpdateReferencesAsync(CustomPreviewBeatmapLevel oldLevel, CustomPreviewBeatmapLevel downloadedLevel)
+        private void UpdateReferencesAsync(BeatmapLevel oldLevel, BeatmapLevel downloadedLevel)
         {
             var preventDelete = false;
             
@@ -229,7 +241,11 @@ namespace BeatSaverUpdater.UI
 
             if (!preventDelete)
             {
-                SongCore.Loader.Instance.DeleteSong(oldLevel.customLevelPath);
+                var oldLevelPath = oldLevel.GetCustomLevelPath();
+                if (oldLevelPath != null)
+                {
+                    SongCore.Loader.Instance.DeleteSong(oldLevelPath);
+                }
             }
         }
     }
