@@ -3,9 +3,9 @@
     "id": "BeatSaverUpdater",
     "name": "BeatSaverUpdater",
     "author": "PixelBoom",
-    "version": "1.2.0",
+    "version": "1.1.0+modpack.1",
     "description": "Alerts you of updates to maps and updates them to the latest version.",
-    "gameVersion": "1.46.0",
+    "gameVersion": "1.47.0",
     "icon": "BeatSaverUpdater.Images.Logo.png",
     "dependsOn": {
         "BSIPA": "^4.3.0",
