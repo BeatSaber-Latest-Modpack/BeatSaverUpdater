@@ -28,7 +28,7 @@ namespace BeatSaverUpdater
         {
             if (beatSaverInstance == null)
             {
-                var beatSaverOptions = new BeatSaverOptions(Plugin.Metadata.Name, Plugin.Metadata.HVersion.ToString());
+                var beatSaverOptions = new BeatSaverOptions(Plugin.Metadata.Name, new Version((int)Plugin.Metadata.HVersion.Major, (int)Plugin.Metadata.HVersion.Minor, (int)Plugin.Metadata.HVersion.Patch));
                 beatSaverInstance = new BeatSaver(beatSaverOptions);
             }
 
