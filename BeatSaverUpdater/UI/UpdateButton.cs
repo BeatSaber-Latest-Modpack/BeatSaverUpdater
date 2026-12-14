@@ -56,6 +56,9 @@ namespace BeatSaverUpdater.UI
 
         public void Dispose()
         {
+            standardLevelDetailViewController.didChangeContentEvent -= ContentChanged;
+            SongCore.Loader.SongsLoadedEvent -= OnSongsLoaded;
+
             if (image != null)
             {
                 image.OnClickEvent -= Clicked;
