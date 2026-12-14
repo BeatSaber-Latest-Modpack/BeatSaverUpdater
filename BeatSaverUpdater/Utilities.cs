@@ -16,10 +16,15 @@ namespace BeatSaverUpdater
     {
         private static BeatSaver? beatSaverInstance;
 
-        public static string GetBeatmapHash(this CustomPreviewBeatmapLevel beatmapLevel) =>
-            SongCore.Utilities.Hashing.GetCustomLevelHash(beatmapLevel);
+        public static bool IsCustomLevel(this BeatmapLevel beatmapLevel) => !beatmapLevel.hasPrecalculatedData;
 
-        public static async Task<Beatmap?> GetBeatSaverBeatmap(this CustomPreviewBeatmapLevel beatmapLevel, CancellationToken token)
+        public static string GetBeatmapHash(this BeatmapLevel beatmapLevel) =>
+            SongCore.Collections.GetCustomLevelHash(beatmapLevel.levelID);
+
+        public static string? GetCustomLevelPath(this BeatmapLevel beatmapLevel) =>
+            Loader.CustomLevels.FirstOrDefault(kvp => kvp.Value.levelID == beatmapLevel.levelID).Key;
+
+        public static async Task<Beatmap?> GetBeatSaverBeatmap(this BeatmapLevel beatmapLevel, CancellationToken token)
         {
             if (beatSaverInstance == null)
             {
@@ -38,13 +43,13 @@ namespace BeatSaverUpdater
             return null;
         }
 
-        public static async Task<bool> NeedsUpdate(this CustomPreviewBeatmapLevel beatmapLevel, CancellationToken token)
+        public static async Task<bool> NeedsUpdate(this BeatmapLevel beatmapLevel, CancellationToken token)
         {
             var map = await beatmapLevel.GetBeatSaverBeatmap(token);
             return map != null;
         }
 
-        public static async Task<string?> UpdateBeatmap(this CustomPreviewBeatmapLevel beatmapLevel, CancellationToken token, IProgress<double> progress)
+        public static async Task<string?> UpdateBeatmap(this BeatmapLevel beatmapLevel, CancellationToken token, IProgress<double> progress)
         {
             var songDownloaded = false;
             while (!songDownloaded)
