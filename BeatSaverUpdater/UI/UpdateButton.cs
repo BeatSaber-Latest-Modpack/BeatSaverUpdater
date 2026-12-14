@@ -110,7 +110,7 @@ namespace BeatSaverUpdater.UI
         {
             if (contentType == StandardLevelDetailViewController.ContentType.OwnedAndReady)
             {
-                _ = Task.Run(() => BeatmapSelected(standardLevelDetailViewController.beatmapLevel));
+                _ = BeatmapSelected(standardLevelDetailViewController.beatmapLevel);
             }
         }
 
